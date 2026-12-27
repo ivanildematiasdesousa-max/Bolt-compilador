@@ -1,0 +1,31 @@
+name: Compilar ESP32
+on: [push]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Arduino CLI e ESP32
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
+          echo "$PWD/bin" >> $GITHUB_PATH
+          bin/arduino-cli config init
+          bin/arduino-cli config add board_manager.additional_urls https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+          bin/arduino-cli core update-index
+          bin/arduino-cli core install esp32:esp32
+          bin/arduino-cli lib install "Adafruit GFX Library" "Adafruit SSD1306" "IRremote"
+
+      - name: Compilar .ino
+        run: |
+          INO=$(find . -maxdepth 1 -name "*.ino" | head -n 1)
+          mkdir -p sketch_build build_out
+          cp "$INO" sketch_build/sketch_build.ino
+          arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs --output-dir build_out sketch_build
+
+      - name: Salvar .bin para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-esp32
+          path: build_out/*.ino.bin
