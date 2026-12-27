@@ -9,9 +9,9 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 
-#define BOLT_VERSAO "v44"
-const char* GITHUB_VER_URL = "https://raw.githubusercontent.com/boltgovisk/bolt-compilador/main/builds/version.txt";
-const char* GITHUB_BIN_URL = "https://raw.githubusercontent.com/boltgovisk/bolt-compilador/main/builds/latest.bin";
+#define BOLT_VERSAO "v45"
+const char* GITHUB_VER_URL = "https://raw.githubusercontent.com/Ivanildematiasdesousa-max/Bolt-compilador/main/builds/version.txt";
+const char* GITHUB_BIN_URL = "https://raw.githubusercontent.com/Ivanildematiasdesousa-max/Bolt-compilador/main/builds/latest.bin";
 #include <IRremote.hpp>
 
 
