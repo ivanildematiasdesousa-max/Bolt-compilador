@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bolt Compilador ESP32</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #111827;
+      --input: #080c14;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --blue: #3b82f6;
+      --blue-hover: #2563eb;
+      --green: #16a34a;
+      --green-hover: #15803d;
+      --green-soft: rgba(22, 163, 74, 0.14);
+      --green-border: #22c55e;
+      --red-soft: rgba(220, 38, 38, 0.14);
+      --red-border: #ef4444;
+      --red-text: #fca5a5;
+      --yellow-soft: rgba(234, 179, 8, 0.14);
+      --yellow-border: #eab308;
+      --yellow-text: #fde047;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px 14px 40px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.7rem;
+      color: #60a5fa;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+      color: #f9fafb;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: #d1d5db;
+      margin-bottom: 6px;
+      margin-top: 12px;
+    }
+
+    label:first-of-type { margin-top: 0; }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid #2b3546;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.98rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus {
+      border-color: var(--blue);
+    }
+
+    .toggle-pass {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.05rem;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button.btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button.btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-save { background: #2d3748; }
+    .btn-save:hover:not(:disabled) { background: #3b475c; }
+
+    .btn-clear {
+      width: auto;
+      background: #1f2937;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 13px 14px;
+      flex-shrink: 0;
+    }
+    .btn-clear:hover:not(:disabled) { background: #2b3748; color: #f3f4f6; }
+
+    .btn-compile {
+      background: var(--green);
+      margin-top: 14px;
+    }
+    .btn-compile:hover:not(:disabled) { background: var(--green-hover); }
+
+    .btn-download {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--blue);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.96rem;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-download:hover { background: var(--blue-hover); }
+
+    .btn-secondary-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px solid #374151;
+      color: #d1d5db;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .dropzone {
+      display: block;
+      width: 100%;
+      border: 2px dashed #374151;
+      border-radius: 12px;
+      padding: 20px 14px;
+      text-align: center;
+      background: #0a0f19;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .dropzone.selected {
+      border-color: var(--green-border);
+      background: var(--green-soft);
+    }
+
+    .dropzone strong {
+      display: block;
+      font-size: 1rem;
+      color: #f3f4f6;
+      word-break: break-word;
+    }
+
+    .dropzone.selected strong {
+      color: #86efac;
+    }
+
+    .dropzone span {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    input[type="file"] { display: none; }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .status-box {
+      display: none;
+      margin-top: 14px;
+      border-radius: 10px;
+      padding: 13px 14px;
+      font-size: 0.92rem;
+      word-break: break-word;
+    }
+
+    .status-box.show { display: block; }
+    .status-box.info {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid #3b82f6;
+      color: #bfdbfe;
+    }
+    .status-box.warn {
+      background: var(--yellow-soft);
+      border: 1px solid var(--yellow-border);
+      color: var(--yellow-text);
+    }
+    .status-box.ok {
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+      color: #bbf7d0;
+    }
+    .status-box.err {
+      background: var(--red-soft);
+      border: 1px solid var(--red-border);
+      color: var(--red-text);
+    }
+
+    .status-box pre {
+      margin: 8px 0 0;
+      padding: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 6px;
+      white-space: pre-wrap;
+      font-size: 0.8rem;
+      color: #e5e7eb;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: -2px;
+      margin-right: 6px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .ota-box {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.28);
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⚡ Bolt Compilador ESP32</h1>
+      <p class="subtitle">Envie seu .ino e baixe o .bin pronto para o OTA Wi-Fi</p>
+    </header>
+
+    <section class="card">
+      <h2>1. Configuração do GitHub (salva no celular)</h2>
+
+      <label for="ghUser">Seu usuário do GitHub</label>
+      <input type="text" id="ghUser" placeholder="ex: meu-usuario" autocomplete="off" autocapitalize="none" spellcheck="false" />
+
+      <label for="ghRepo">Nome do repositório</label>
+      <input type="text" id="ghRepo" placeholder="ex: compilador-bolt" autocomplete="off" autocapitalize="none" spellcheck="false" />
+
+      <label for="ghToken">Token do GitHub (classic com permissão repo)</label>
+      <div class="input-wrap">
+        <input type="password" id="ghToken" placeholder="ghp_..." autocomplete="off" autocapitalize="none" spellcheck="false" style="padding-right: 44px;" />
+        <button type="button" class="toggle-pass" id="togglePass" title="Mostrar ou ocultar token">👁️</button>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-save" id="btnSave">💾 Salvar dados</button>
+        <button type="button" class="btn btn-clear" id="btnClear" title="Apagar dados deste celular">🗑️</button>
+      </div>
+      <div class="hint" id="saveHint">Os dados ficam salvos só neste navegador. Em celular emprestado, clique na lixeira quando terminar.</div>
+      <div class="status-box" id="configStatus"></div>
+    </section>
+
+    <section class="card">
+      <h2>2. Escolher arquivo .ino</h2>
+
+      <label for="inoFile" class="dropzone" id="dropzone">
+        <strong id="fileTitle">📁 Toque para escolher o arquivo .ino</strong>
+        <span id="fileMeta">Aceita arquivos .ino (ex: bolt_console_v44.ino)</span>
+      </label>
+      <input type="file" id="inoFile" accept=".ino,.txt" />
+
+      <button type="button" class="btn btn-compile" id="btnCompile">🚀 Compilar na Nuvem</button>
+
+      <div class="status-box" id="buildStatus"></div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "bolt_compilador_cfg_v1";
+    const UPLOAD_PATH = "sketch_atual.ino";
+
+    const elUser = document.getElementById("ghUser");
+    const elRepo = document.getElementById("ghRepo");
+    const elToken = document.getElementById("ghToken");
+    const elTogglePass = document.getElementById("togglePass");
+    const elBtnSave = document.getElementById("btnSave");
+    const elBtnClear = document.getElementById("btnClear");
+    const elConfigStatus = document.getElementById("configStatus");
+
+    const elFile = document.getElementById("inoFile");
+    const elDropzone = document.getElementById("dropzone");
+    const elFileTitle = document.getElementById("fileTitle");
+    const elFileMeta = document.getElementById("fileMeta");
+    const elBtnCompile = document.getElementById("btnCompile");
+    const elBuildStatus = document.getElementById("buildStatus");
+
+    let selectedFile = null;
+    let detectedVersion = "";
+    let isBusy = false;
+
+    function showStatus(el, type, html) {
+      el.className = "status-box show " + type;
+      el.innerHTML = html;
+    }
+
+    function hideStatus(el) {
+      el.className = "status-box";
+      el.innerHTML = "";
+    }
+
+    function sanitizeUser(val) {
+      let s = (val || "").trim();
+      s = s.replace(/^https?:\/\/(www\.)?github\.com\//i, "");
+      s = s.replace(/^@/, "");
+      s = s.split("/")[0].trim();
+      return s;
+    }
+
+    function sanitizeRepo(val) {
+      let s = (val || "").trim();
+      s = s.replace(/^https?:\/\/(www\.)?github\.com\//i, "");
+      if (s.includes("/")) {
+        const parts = s.split("/").filter(Boolean);
+        s = parts[parts.length - 1];
+      }
+      s = s.replace(/\.git$/i, "").trim();
+      return s;
+    }
+
+    function getConfig() {
+      return {
+        user: sanitizeUser(elUser.value),
+        repo: sanitizeRepo(elRepo.value),
+        token: (elToken.value || "").trim()
+      };
+    }
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const cfg = JSON.parse(raw);
+          if (cfg.user) elUser.value = cfg.user;
+          if (cfg.repo) elRepo.value = cfg.repo;
+          if (cfg.token) elToken.value = cfg.token;
+          return;
+        }
+        // Tenta reaproveitar o usuário/repo da URL caso esteja em GitHub Pages
+        const host = location.hostname;
+        if (host.endsWith(".github.io")) {
+          elUser.value = host.replace(".github.io", "");
+          const pathParts = location.pathname.split("/").filter(Boolean);
+          if (pathParts.length > 0) elRepo.value = pathParts[0];
+        }
+      } catch (e) {
+        console.warn("Erro ao ler config:", e);
+      }
+    }
+
+    elTogglePass.addEventListener("click", () => {
+      const isPass = elToken.type === "password";
+      elToken.type = isPass ? "text" : "password";
+      elTogglePass.textContent = isPass ? "🙈" : "👁️";
+    });
+
+    elBtnSave.addEventListener("click", () => {
+      const cfg = getConfig();
+      elUser.value = cfg.user;
+      elRepo.value = cfg.repo;
+      elToken.value = cfg.token;
+
+      if (!cfg.user || !cfg.repo || !cfg.token) {
+        showStatus(elConfigStatus, "warn", "⚠️ Preencha usuário, repositório e token antes de salvar.");
+        return;
+      }
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+        showStatus(elConfigStatus, "ok", "✅ Dados salvos para <b>" + escapeHtml(cfg.user + "/" + cfg.repo) + "</b>.");
+      } catch (e) {
+        showStatus(elConfigStatus, "err", "❌ Não foi possível salvar no navegador.");
+      }
+    });
+
+    elBtnClear.addEventListener("click", () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      elUser.value = "";
+      elRepo.value = "";
+      elToken.value = "";
+      showStatus(elConfigStatus, "info", "🗑️ Dados apagados deste celular.");
+    });
+
+    elFile.addEventListener("change", async () => {
+      const f = elFile.files && elFile.files[0];
+      if (!f) return;
+      selectedFile = f;
+      detectedVersion = "";
+
+      const kb = Math.max(1, Math.round(f.size / 1024));
+      let verText = "";
+      try {
+        const text = await f.text();
+        const m = text.match(/#define\s+BOLT_VERSAO\s+"([^"]+)"/);
+        if (m && m[1]) {
+          detectedVersion = m[1].trim();
+          verText = " • Versão: " + detectedVersion;
+        }
+      } catch (e) {}
+
+      elDropzone.classList.add("selected");
+      elFileTitle.textContent = "✅ Selecionado: " + f.name;
+      elFileMeta.textContent = "(" + kb + " KB)" + verText;
+      hideStatus(elBuildStatus);
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const chunkSize = 0x8000;
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function ghFetch(url, token, options = {}) {
+      const headers = Object.assign({
+        "Authorization": "Bearer " + token,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+      }, options.headers || {});
+      return fetch(url, Object.assign({}, options, { headers }));
+    }
+
+    function explainGitHubError(status, bodyText, cfg) {
+      if (status === 401) {
+        return "Token inválido ou expirado (401). Gere um token classic novo marcando <b>repo</b>.";
+      }
+      if (status === 403) {
+        return "Sem permissão (403). Confira se o token tem a caixa <b>repo</b> marcada.";
+      }
+      if (status === 404) {
+        return "Repositório <b>" + escapeHtml(cfg.user + "/" + cfg.repo) + "</b> não encontrado (404).<br>Confira o usuário exato (@username), o nome do repositório e se o token é dessa conta.";
+      }
+      return "Erro " + status + " na API do GitHub:<pre>" + escapeHtml(bodyText.slice(0, 400)) + "</pre>";
+    }
+
+    async function triggerDownloadFromUrl(url, filename, headers) {
+      const res = await fetch(url, headers ? { headers } : {});
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    }
+
+    elBtnCompile.addEventListener("click", async () => {
+      if (isBusy) return;
+      const cfg = getConfig();
+      elUser.value = cfg.user;
+      elRepo.value = cfg.repo;
+      elToken.value = cfg.token;
+
+      if (!cfg.user || !cfg.repo || !cfg.token) {
+        showStatus(elBuildStatus, "warn", "⚠️ Preencha usuário, repositório e token na seção 1.");
+        return;
+      }
+      if (!selectedFile) {
+        showStatus(elBuildStatus, "warn", "⚠️ Escolha um arquivo .ino antes de compilar.");
+        return;
+      }
+
+      isBusy = true;
+      elBtnCompile.disabled = true;
+      const repoApi = "https://api.github.com/repos/" + encodeURIComponent(cfg.user) + "/" + encodeURIComponent(cfg.repo);
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+
+        // 1. Verificar repositório e descobrir branch padrão (main ou master)
+        showStatus(elBuildStatus, "info", '<span class="spinner"></span> Verificando repositório <b>' + escapeHtml(cfg.user + "/" + cfg.repo) + "</b>...");
+        const repoRes = await ghFetch(repoApi, cfg.token);
+        if (!repoRes.ok) {
+          const txt = await repoRes.text();
+          showStatus(elBuildStatus, "err", "❌ " + explainGitHubError(repoRes.status, txt, cfg));
+          return;
+        }
+        const repoData = await repoRes.json();
+        const branch = repoData.default_branch || "main";
+        const isPrivate = !!repoData.private;
+
+        // 2. Conferir se existe .github/workflows/compile.yml
+        const wfRes = await ghFetch(repoApi + "/contents/.github/workflows/compile.yml?ref=" + encodeURIComponent(branch), cfg.token);
+        if (!wfRes.ok) {
+          showStatus(elBuildStatus, "err",
+            "❌ Falta o arquivo <b>.github/workflows/compile.yml</b> dentro de <b>" + escapeHtml(cfg.user + "/" + cfg.repo) + "</b>.<br>Crie esse arquivo no GitHub primeiro para poder compilar."
+          );
+          return;
+        }
+
+        // 3. Ler o .ino em base64 preservando acentos/UTF-8
+        showStatus(elBuildStatus, "info", '<span class="spinner"></span> Preparando <b>' + escapeHtml(selectedFile.name) + "</b>...");
+        const buffer = await selectedFile.arrayBuffer();
+        const contentB64 = arrayBufferToBase64(buffer);
+
+        // 4. Pegar SHA atual se sketch_atual.ino já existir
+        let existingSha = null;
+        const shaRes = await ghFetch(repoApi + "/contents/" + UPLOAD_PATH + "?ref=" + encodeURIComponent(branch), cfg.token);
+        if (shaRes.ok) {
+          const shaJson = await shaRes.json();
+          existingSha = shaJson.sha || null;
+        }
+
+        // 5. Subir .ino para disparar o GitHub Actions
+        showStatus(elBuildStatus, "info", '<span class="spinner"></span> Enviando <b>' + escapeHtml(selectedFile.name) + "</b> para o GitHub...");
+        const putBody = {
+          message: "Compilar " + selectedFile.name + (detectedVersion ? " (" + detectedVersion + ")" : ""),
+          content: contentB64,
+          branch: branch
+        };
+        if (existingSha) putBody.sha = existingSha;
+
+        const putRes = await ghFetch(repoApi + "/contents/" + UPLOAD_PATH, cfg.token, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(putBody)
+        });
+
+        if (!putRes.ok) {
+          const txt = await putRes.text();
+          showStatus(elBuildStatus, "err", "❌ Erro ao subir .ino (" + putRes.status + "):<br>" + explainGitHubError(putRes.status, txt, cfg));
+          return;
+        }
+
+        const putData = await putRes.json();
+        const commitSha = putData.commit && putData.commit.sha ? putData.commit.sha : null;
+
+        // 6. Procurar a execução do GitHub Actions gerada por esse commit
+        const startTime = Date.now();
+        let targetRun = null;
+
+        for (let attempt = 0; attempt < 18; attempt++) {
+          const elapsed = Math.round((Date.now() - startTime) / 1000);
+          showStatus(elBuildStatus, "info", '<span class="spinner"></span> Aguardando GitHub Actions iniciar... (' + elapsed + "s)");
+          await sleep(3000);
+
+          const runsRes = await ghFetch(repoApi + "/actions/runs?per_page=10", cfg.token);
+          if (!runsRes.ok) continue;
+          const runsData = await runsRes.json();
+          const runs = runsData.workflow_runs || [];
+
+          if (commitSha) {
+            targetRun = runs.find(r => r.head_sha === commitSha);
+          } else if (runs.length > 0) {
+            targetRun = runs[0];
+          }
+          if (targetRun) break;
+        }
+
+        if (!targetRun) {
+          showStatus(elBuildStatus, "warn",
+            "⚠️ O arquivo subiu, mas a compilação ainda não apareceu na aba Actions.<br>Verifique se o GitHub Actions está ativado no repositório." +
+            '<a class="btn-secondary-link" href="https://github.com/' + encodeURIComponent(cfg.user) + "/" + encodeURIComponent(cfg.repo) + '/actions" target="_blank" rel="noopener">Abrir aba Actions no GitHub</a>'
+          );
+          return;
+        }
+
+        // 7. Aguardar conclusão (até ~8 minutos)
+        let runInfo = targetRun;
+        while (runInfo.status !== "completed" && (Date.now() - startTime) < 480000) {
+          const elapsed = Math.round((Date.now() - startTime) / 1000);
+          const fase = runInfo.status === "queued" ? "na fila" : "compilando ESP32";
+          showStatus(elBuildStatus, "info",
+            '<span class="spinner"></span> ' + (fase === "na fila" ? "Compilação na fila..." : "Compilando ESP32 na nuvem...") +
+            " (" + elapsed + "s)" +
+            '<a class="btn-secondary-link" href="' + escapeHtml(runInfo.html_url) + '" target="_blank" rel="noopener">Ver progresso no GitHub</a>'
+          );
+          await sleep(5000);
+
+          const pollRes = await ghFetch(repoApi + "/actions/runs/" + runInfo.id, cfg.token);
+          if (pollRes.ok) runInfo = await pollRes.json();
+        }
+
+        if (runInfo.status !== "completed") {
+          showStatus(elBuildStatus, "warn",
+            "⏳ A compilação está demorando mais que o normal. Acompanhe pelo link abaixo:" +
+            '<a class="btn-secondary-link" href="' + escapeHtml(runInfo.html_url) + '" target="_blank" rel="noopener">Abrir compilação no GitHub</a>'
+          );
+          return;
+        }
+
+        if (runInfo.conclusion !== "success") {
+          let failedStep = "";
+          try {
+            const jobsRes = await ghFetch(repoApi + "/actions/runs/" + runInfo.id + "/jobs", cfg.token);
+            if (jobsRes.ok) {
+              const jobsData = await jobsRes.json();
+              for (const j of (jobsData.jobs || [])) {
+                const bad = (j.steps || []).find(s => s.conclusion === "failure");
+                if (bad) { failedStep = "<br>Etapa que falhou: <b>" + escapeHtml(bad.name) + "</b>"; break; }
+              }
+            }
+          } catch (e) {}
+
+          showStatus(elBuildStatus, "err",
+            "❌ A compilação falhou (" + escapeHtml(runInfo.conclusion || "erro") + ")." + failedStep +
+            '<a class="btn-secondary-link" href="' + escapeHtml(runInfo.html_url) + '" target="_blank" rel="noopener">Ver erro completo no GitHub</a>'
+          );
+          return;
+        }
+
+        // 8. Sucesso! Preparar botões de download (.bin direto e/ou artifact zip)
+        const baseName = selectedFile.name.replace(/\.(ino|txt)$/i, "");
+        const binFileName = baseName + ".bin";
+        const rawBinUrl = "https://raw.githubusercontent.com/" + encodeURIComponent(cfg.user) + "/" + encodeURIComponent(cfg.repo) + "/" + encodeURIComponent(branch) + "/builds/latest.bin?t=" + Date.now();
+        const rawVerUrl = "https://raw.githubusercontent.com/" + encodeURIComponent(cfg.user) + "/" + encodeURIComponent(cfg.repo) + "/" + encodeURIComponent(branch) + "/builds/version.txt";
+
+        let artifactId = null;
+        let artifactName = "firmware-esp32.zip";
+        try {
+          const artRes = await ghFetch(repoApi + "/actions/runs/" + runInfo.id + "/artifacts", cfg.token);
+          if (artRes.ok) {
+            const artData = await artRes.json();
+            if (artData.artifacts && artData.artifacts.length > 0) {
+              artifactId = artData.artifacts[0].id;
+              artifactName = (artData.artifacts[0].name || "firmware-esp32") + ".zip";
+            }
+          }
+        } catch (e) {}
+
+        let hasDirectBin = false;
+        if (!isPrivate) {
+          try {
+            const headRes = await fetch(rawBinUrl, { method: "HEAD" });
+            hasDirectBin = headRes.ok;
+          } catch (e) { hasDirectBin = false; }
+        }
+
+        const totalSeg = Math.round((Date.now() - startTime) / 1000);
+        let html = "✅ <b>Compilado com sucesso em " + totalSeg + "s!</b>";
+        if (detectedVersion) html += " (" + escapeHtml(detectedVersion) + ")";
+
+        if (hasDirectBin) {
+          html += '<button type="button" class="btn-download" id="btnDlBin">📥 Baixar ' + escapeHtml(binFileName) + ' (pronto!)</button>';
+        }
+        if (artifactId) {
+          html += '<button type="button" class="' + (hasDirectBin ? 'btn-secondary-link' : 'btn-download') + '" id="btnDlZip" style="cursor:pointer;">📦 Baixar ZIP do Actions (' + escapeHtml(artifactName) + ')</button>';
+        }
+        html += '<a class="btn-secondary-link" href="' + escapeHtml(runInfo.html_url) + '" target="_blank" rel="noopener">Abrir no GitHub Actions</a>';
+
+        if (!isPrivate && hasDirectBin) {
+          html += '<div class="ota-box"><b>Links OTA para o futuro:</b><br>' +
+            "VER: " + escapeHtml(rawVerUrl) + "<br>" +
+            "BIN: " + escapeHtml(rawBinUrl.split("?")[0]) + "</div>";
+        }
+
+        showStatus(elBuildStatus, "ok", html);
+
+        const btnDlBin = document.getElementById("btnDlBin");
+        if (btnDlBin) {
+          btnDlBin.addEventListener("click", async () => {
+            btnDlBin.disabled = true;
+            btnDlBin.textContent = "⏳ Baixando .bin...";
+            try {
+              await triggerDownloadFromUrl(rawBinUrl, binFileName);
+              btnDlBin.textContent = "✅ Baixado: " + binFileName;
+            } catch (e) {
+              btnDlBin.textContent = "📥 Tentar baixar novamente";
+              window.open(rawBinUrl, "_blank");
+            } finally {
+              btnDlBin.disabled = false;
+            }
+          });
+        }
+
+        const btnDlZip = document.getElementById("btnDlZip");
+        if (btnDlZip && artifactId) {
+          btnDlZip.addEventListener("click", async () => {
+            btnDlZip.disabled = true;
+            btnDlZip.textContent = "⏳ Baixando ZIP...";
+            try {
+              await triggerDownloadFromUrl(
+                repoApi + "/actions/artifacts/" + artifactId + "/zip",
+                artifactName,
+                { "Authorization": "Bearer " + cfg.token }
+              );
+              btnDlZip.textContent = "✅ ZIP baixado!";
+            } catch (e) {
+              btnDlZip.textContent = "Erro — abra pelo GitHub Actions";
+              window.open(runInfo.html_url, "_blank");
+            } finally {
+              btnDlZip.disabled = false;
+            }
+          });
+        }
+      } catch (err) {
+        showStatus(elBuildStatus, "err", "❌ Erro inesperado:<pre>" + escapeHtml(err.message || String(err)) + "</pre>");
+      } finally {
+        isBusy = false;
+        elBtnCompile.disabled = false;
+      }
+    });
+
+    loadConfig();
+  </script>
+</body>
+</html>
